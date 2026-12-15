@@ -1,0 +1,63 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DELSA GOLD | دلسا گلد</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f5f0;color:#24211c;font-family:Tahoma,Arial,sans-serif}header{background:#171512;color:#f2d58a;padding:22px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{margin:0;font-size:25px;letter-spacing:1px}header small{color:#fff}main{max-width:1100px;margin:28px auto;padding:0 16px}.hero{padding:28px;border:1px solid #d5bd79;background:#fff;border-radius:16px;margin-bottom:22px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}.card,.panel{background:#fff;border:1px solid #e6dfce;border-radius:14px;padding:15px}.card img{width:100%;height:190px;object-fit:cover;border-radius:10px;background:#eee}.price{color:#98721e;font-weight:bold;font-size:18px}button{background:#b18a32;color:#fff;border:0;border-radius:9px;padding:11px 15px;cursor:pointer;margin:4px}button.secondary{background:#29251d}input,select,textarea{width:100%;padding:11px;margin:6px 0 12px;border:1px solid #ccc;border-radius:8px;font:inherit}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.hidden{display:none}.muted{color:#777;font-size:13px}.tabs{display:flex;gap:5px;flex-wrap:wrap;margin:15px 0}#cartbox{position:fixed;bottom:12px;left:12px;background:#201c16;color:#fff;padding:12px 16px;border-radius:12px;box-shadow:0 3px 15px #999}
+</style><header><div><h1>DELSA GOLD</h1><small>طلای تندر | ویترین آنلاین</small></div><button class="secondary" onclick="showCart()">سبد خرید <span id="count">0</span></button></header>
+<main><section class="hero"><h2>زیبایی ماندگار، انتخابی درخشان</h2><p>محصولات دلسا گلد با قیمت نهایی به‌روز.</p><div id="rate" class="muted">در حال دریافت نرخ...</div></section>
+<div class="tabs"><button onclick="filterCat('همه')">همه</button><button onclick="filterCat('انگشتر')">انگشتر</button><button onclick="filterCat('گردنبند')">گردنبند</button><button onclick="filterCat('دستبند')">دستبند</button><button onclick="filterCat('گوشواره')">گوشواره</button></div>
+<section id="products" class="grid"></section>
+<section id="cart" class="panel hidden"><h2>سبد خرید</h2><div id="cartitems"></div><p id="total"></p><h3>ثبت سفارش</h3><div class="row"><input id="cust" placeholder="نام و نام خانوادگی"><input id="phone" placeholder="شماره تماس"></div><textarea id="address" placeholder="آدرس (اختیاری)"></textarea><textarea id="note" placeholder="توضیحات (اختیاری)"></textarea><button onclick="checkout()">ثبت سفارش</button><button class="secondary" onclick="closeCart()">بازگشت</button><div id="orderResult"></div></section>
+<section class="panel" style="margin-top:30px"><h3>مدیریت فروشگاه</h3><p class="muted">ورود مدیر</p><input id="adminpass" type="password" placeholder="رمز مدیریت"><button onclick="adminLogin()">ورود به پنل</button><div id="admin" class="hidden"><div class="tabs"><button onclick="adminTab('add')">افزودن محصول</button><button onclick="adminTab('orders')">سفارش‌ها</button></div><div id="adminAdd"><div class="row"><input id="pname" placeholder="نام محصول"><select id="pcat"><option>انگشتر</option><option>گردنبند</option><option>دستبند</option><option>گوشواره</option></select><input id="weight" type="number" step=".001" placeholder="وزن به گرم"></div><div class="row"><input id="labor" type="number" placeholder="اجرت درصد"><input id="profit" type="number" placeholder="سود درصد"><input id="tax" type="number" placeholder="مالیات درصد"></div><textarea id="desc" placeholder="توضیحات"></textarea><input id="photo" type="file" accept="image/*"><button onclick="addProduct()">ذخیره محصول</button><p id="adminMsg"></p></div><div id="adminOrders" class="hidden"></div></div></section></main>
+<div id="cartbox">سبد خرید: <span id="count2">0</span> قلم <button onclick="showCart()">مشاهده</button></div>
+<script>
+let products=[],cart=[],token="",rate=0,category="همه";
+const fmt=n=>Number(n||0).toLocaleString('fa-IR')+" تومان";
+async function load(){try{let r=await fetch('/api/products');let d=await r.json();products=d.products||[];rate=d.rate?.rate||0;document.getElementById('rate').textContent=rate?`نرخ مبنای ۱۸ عیار: ${fmt(rate)} (منبع هنوز تأیید نشده)`:"نرخ طلا هنوز تنظیم نشده؛ قیمت‌ها تا اتصال منبع معتبر نمایش داده نمی‌شوند.";render()}catch{document.getElementById('products').textContent="فروشگاه در حال راه‌اندازی است."}}
+function render(){let el=document.getElementById('products');el.innerHTML='';products.filter(p=>category==='همه'||p.category===category).forEach(p=>{let d=document.createElement('article');d.className='card';d.innerHTML=`${p.image_url?`<img src="${p.image_url}">`:'<div style="height:190px;background:#eee;border-radius:10px;display:grid;place-items:center">تصویر محصول</div>'}<h3></h3><p class="muted"></p><p class="price"></p><button>افزودن به سبد</button>`;d.querySelector('h3').textContent=p.name;d.querySelector('.muted').textContent=`${p.category} | وزن ${p.weight} گرم`;d.querySelector('.price').textContent=p.price?fmt(p.price):"قیمت در انتظار نرخ معتبر";d.querySelector('button').onclick=()=>addCart(p.id);el.append(d)})}
+function filterCat(c){category=c;render()}function addCart(id){let x=cart.find(x=>x.id===id);x?x.qty++:cart.push({id,qty:1});count();}function count(){let n=cart.reduce((a,b)=>a+b.qty,0);['count','count2'].forEach(i=>document.getElementById(i).textContent=n)}
+function showCart(){document.getElementById('cart').classList.remove('hidden');document.getElementById('cartitems').innerHTML=cart.map(x=>{let p=products.find(p=>p.id===x.id);return `<p>${p?.name||''} × ${x.qty}</p>`}).join('');let sum=cart.reduce((a,x)=>a+(products.find(p=>p.id===x.id)?.price||0)*x.qty,0);document.getElementById('total').textContent='جمع تقریبی: '+fmt(sum);document.getElementById('cart').scrollIntoView({behavior:'smooth'})}
+function closeCart(){document.getElementById('cart').classList.add('hidden')}
+async function checkout(){let b={customer_name:cust.value,phone:phone.value,address:address.value,note:note.value,items:cart};let r=await fetch('/api/orders',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}),d=await r.json();orderResult.textContent=d.ok?`سفارش ثبت شد. کد پیگیری: ${d.order_id} | مبلغ: ${fmt(d.total_price)}`:(d.error||'خطا');if(d.ok){cart=[];count()}}
+function headers(){return {'content-type':'application/json','Authorization':'Bearer '+token}}
+async function adminLogin(){token=adminpass.value;let r=await fetch('/api/admin/login',{method:'POST',headers:headers(),body:'{}'});if(r.ok){admin.classList.remove('hidden');adminMsg.textContent='ورود موفق';}else adminMsg.textContent='رمز نادرست است یا سرور هنوز تنظیم نشده.'}
+function adminTab(t){adminAdd.classList.toggle('hidden',t!=='add');adminOrders.classList.toggle('hidden',t!=='orders');if(t==='orders')loadOrders()}
+async function addProduct(){
+  try {
+    if(!pname.value.trim() || !(Number(weight.value)>0)){
+      adminMsg.textContent='نام محصول و وزن معتبر را وارد کن.';
+      return;
+    }
+    let key=null;
+    const f=photo.files[0];
+    if(f){
+      const fd=new FormData();
+      fd.append('file',f);
+      const up=await fetch('/api/admin/upload',{
+        method:'POST',
+        headers:{'Authorization':'Bearer '+token},
+        body:fd
+      });
+      const ud=await up.json();
+      if(!up.ok){adminMsg.textContent=ud.error||'خطای آپلود عکس';return;}
+      key=ud.key;
+    }
+    const b={
+      name:pname.value.trim(),category:pcat.value,weight:weight.value,
+      labor_percent:labor.value,profit_percent:profit.value,tax_percent:tax.value,
+      description:desc.value,image_key:key
+    };
+    const r=await fetch('/api/admin/products',{
+      method:'POST',headers:headers(),body:JSON.stringify(b)
+    });
+    const d=await r.json();
+    if(!r.ok || !d.ok){adminMsg.textContent=d.error||'ذخیره محصول ناموفق بود.';return;}
+    adminMsg.textContent='محصول و تصویر با موفقیت ذخیره شدند.';
+    pname.value='';weight.value='';labor.value='';profit.value='';tax.value='';desc.value='';photo.value='';
+    await load();
+  } catch(e) {
+    adminMsg.textContent='ارتباط با سرور برقرار نشد. تنظیمات فروشگاه را بررسی کن.';
+  }
+}
+async function loadOrders(){let r=await fetch('/api/admin/orders',{headers:headers()}),d=await r.json();adminOrders.innerHTML=(d.orders||[]).map(o=>`<div class="card"><b>${o.customer_name}</b> - ${o.phone}<p>${fmt(o.total_price)} | ${o.status}</p><p>${o.items.map(i=>i.name+' × '+i.qty).join('، ')}</p><button onclick="setStatus('${o.id}','درحال‌پیگیری')">درحال پیگیری</button><button onclick="setStatus('${o.id}','تحویل شد')">تحویل شد</button></div>`).join('')||'سفارشی ثبت نشده است.'}
+async function setStatus(id,s){await fetch('/api/admin/orders/'+id,{method:'PUT',headers:headers(),body:JSON.stringify({status:s})});loadOrders()}
+load();
+</script></html>
